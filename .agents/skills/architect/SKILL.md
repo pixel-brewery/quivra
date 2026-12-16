@@ -25,6 +25,7 @@ For repository setup or structural work, read [Repository structure](references/
 | Solution design, ownership, extraction, refactoring, migration | [Architecture](references/common/architecture.md) |
 | TypeScript abstraction, SOLID, composition, source/API documentation | [OOP and design patterns](references/common/oop.md) |
 | Application services, orchestration, persistence, errors | [Backend](references/common/backend.md) |
+| Data models, ORM generation, query cost, indexes, retention, memory or build-size problems | [Database footprint and query cost](references/common/database-performance.md), with the backend foundation |
 | Runtime validation, serialization, HTTP or generated clients | [Contracts](references/common/backend-contracts.md), [API URLs](references/common/api.md) |
 | Providers, configuration, external I/O, lifecycle, bounded resources | [Platform](references/common/platform.md) |
 | Authorization, reads/files, AI, outbound destinations, events, cleanup | [Integration safety](references/common/backend-safety.md) |
@@ -49,3 +50,5 @@ python3 .agents/skills/architect/scripts/check_inheritance.py --root . --derived
 ```
 
 It checks the immutable Git ref, Skills CLI content hash, explicit base dependency and local reference availability. Missing, changed or unpinned bases must be repaired before relying on the inherited guidance. Update the central source, deliberately install a reviewed commit through the Skills CLI, regenerate local client projections and rerun the check. Do not edit the installed base or copy peer repositories' common files over it.
+
+Both Skills CLI lock formats are supported: version 1 retains its legacy hash, while version 2 uses the CLI's normalized, length-framed hash. Validation never migrates or rewrites the lock. The repository still requires self-contained copies and an immutable full `ref`; a version-2 `commit`, when present, must match that pin.

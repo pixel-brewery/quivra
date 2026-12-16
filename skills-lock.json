@@ -3,10 +3,10 @@
   "skills": {
     "architect": {
       "source": "pixel-brewery/skills",
-      "ref": "5ffad4f9f15c2034235c24d50da7df32ecc2fb3d",
+      "ref": "d739e8b7f118ed376bef032d2481d60c0a3c8c4b",
       "sourceType": "github",
       "skillPath": "skills/architect/SKILL.md",
-      "computedHash": "7e44ad522e28d37f86438b0dfa78f627b5112ad4635b1d30e1c88190392dba73",
+      "computedHash": "2581aae177fd88e68c5b0dbbadf7c434cfbbb5e8751e9b57a390828c55218dd2",
       "installMode": "copy"
     }
   }

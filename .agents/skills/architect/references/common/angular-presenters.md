@@ -1,6 +1,6 @@
 # Angular Views, ViewPresenters and behaviors
 
-Read with [Angular](angular.md) for Angular screen composition, Commands, presenter state, close behavior or undo/redo. [Services](angular-services.md) own application operations and external I/O. These are mandatory ownership rules for the supported Angular contract; they do not introduce Angular, ngpel or a replacement frontend stack into a non-Angular project.
+Read with [Angular](angular.md) for Angular screen composition, Commands, presenter state, close behavior or undo/redo. [Services](angular-services.md) own application operations and external I/O. These are mandatory ownership rules for the supported Angular contract; they do not introduce Angular, Presenter or a replacement frontend stack into a non-Angular project.
 
 ## View and presenter boundary
 
@@ -30,15 +30,15 @@ Compose strings in Angular templates only with template-literal interpolation, n
 
 ## Use the installed MVP contract
 
-The public entrypoint for the shared implementation is `@pixel-brewery/ngpel-mvp`. It exports `View`, `ViewPresenter`, `VIEW_PRESENTER`, `provideViewPresenter`, `Command`, `command`, `CommandDirective`, `Closeable`, `ICloseable`, `Trackable`, `ITrackable`, `withUndoRedo`, `ITrackableSignal`, `PresenterBehaviorBase` and `PresenterBehaviorReturn`.
+The public entrypoint for the shared implementation is `@pixel-brewery/presenter-angular`, which builds on the framework-neutral `@pixel-brewery/presenter-core`. It exports `View`, `ViewPresenter`, `VIEW_PRESENTER`, `provideViewPresenter`, `Command`, `command`, `CommandDirective`, `Closeable`, `ICloseable`, `Trackable`, `ITrackable`, `withUndoRedo`, `ITrackableSignal`, `PresenterBehaviorBase` and `PresenterBehaviorReturn`.
 
-Check the consumer's installed version and public declarations before changing its integration. Import through that public entrypoint or an existing documented application adapter; do not deep-import its implementation or reproduce the library inside a feature. If ngpel is absent, preserve these ownership rules through the existing supported seams and resolve whether dependency adoption is authorized. Reading this guide does not authorize an installation, version upgrade or stack migration.
+Check the consumer's installed version and public declarations before changing its integration. Import through that public entrypoint or an existing documented application adapter; do not deep-import its implementation or reproduce the library inside a feature. If Presenter is absent, preserve these ownership rules through the existing supported seams and resolve whether dependency adoption is authorized. Reading this guide does not authorize an installation, version upgrade or stack migration.
 
-For an existing ngpel application, the View binding is:
+For an existing Presenter application, the View binding is:
 
 ```typescript
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { CommandDirective, provideViewPresenter, View } from '@pixel-brewery/ngpel-mvp';
+import { CommandDirective, provideViewPresenter, View } from '@pixel-brewery/presenter-angular';
 import { EditorViewPresenter } from '../view-presenters/EditorViewPresenter';
 
 @Component({
@@ -58,14 +58,14 @@ Add the owning template's controls, Directives and Pipes to its imports. `provid
 
 Construct each action through `command<T>(handler, canExecute?)` or the installed asynchronous Command factory. Own the Command privately and expose a public getter. Its handler delegates to private presenter methods and application Services. Pair each Command with its named read-only `canX` execution Signal and use that Signal as its `canExecute` source. Reuse the gates already supplied by a composed behavior rather than maintaining a second copy.
 
-Bind Commands through the actual installed Directive. In ngpel's public `CommandDirective`, the aliases are `ngpCommand`, `ngpCommandParameter` and `ngpCommandParameterFromEvent`. A project-owned adapter can expose different aliases; inspect its contract instead of mixing them. For example, where Mosaik and its button wrapper are already installed:
+Bind Commands through the actual installed Directive. In Presenter's public `CommandDirective`, the aliases are `presenterCommand`, `presenterCommandParameter`, `presenterCommandParameterFromEvent`, `presenterCommandPreventDefault` and `presenterCommandStopPropagation`; the last two default to `true`. Applications on the retired `@pixel-brewery/ngpel-mvp` bind `ngpCommand` and its `ngpCommand*` inputs; moving them to Presenter renames each to its `presenterCommand*` counterpart. A project-owned adapter can expose different aliases; inspect its contract instead of mixing them. For example, where Mosaik and its button wrapper are already installed:
 
 ```html
-<mosaik-button [ngpCommand]="{ click: presenter.closeCommand }" />
-<mosaik-button [ngpCommand]="{ click: presenter.selectCommand }" [ngpCommandParameter]="item.id" />
+<mosaik-button [presenterCommand]="{ click: presenter.closeCommand }" />
+<mosaik-button [presenterCommand]="{ click: presenter.selectCommand }" [presenterCommandParameter]="item.id" />
 ```
 
-The event-to-Command map uses actual DOM/custom event names. The ngpel Directive rejects modifier strings such as `keydown.enter`. Its event mapper accepts a function, not a boolean; by default it passes `CustomEvent.detail`, or the original event for an ordinary event. Keep event adaptation in the Directive/adapter owner instead of adding public presenter event helpers. Never replace this binding with `(click)="presenter.onExecuteClose()"` or direct template calls to a private handler.
+The event-to-Command map uses actual DOM/custom event names. The Presenter Directive rejects modifier strings such as `keydown.enter`. Its parameter is the explicit `presenterCommandParameter` when bound, otherwise the result of the `presenterCommandParameterFromEvent` mapper (a function, not a boolean), otherwise `CustomEvent.detail`, otherwise the original event. A `click` Command that cannot execute disables its host; a `[disabled]` binding on the same element still applies. Keep event adaptation in the Directive/adapter owner instead of adding public presenter event helpers. Never replace this binding with `(click)="presenter.onExecuteClose()"` or direct template calls to a private handler.
 
 Distinguish capability gates from user-correctable validation. Where the application requires an executable submit/footer action, keep the handler reachable so it can reveal inline validation and recovery feedback without executing an invalid mutation. Busy/re-entrancy protection must not silently become a validity gate. Do not add a disabled binding merely because a Command exposes `canExecute`.
 
@@ -78,19 +78,19 @@ Reuse the public mixins rather than adding parallel close/history state to each 
 | `Closeable` / `ICloseable` | `closeCommand`, `canClose` | Override `onExecuteClose()` for the actual close; use `setCanExecuteClose(boolean)` to update its gate |
 | `Trackable` / `ITrackable` | `undoCommand`, `redoCommand`, `canUndo`, `canRedo` | Call `withUndoRedo(host, initialValue, options?)` once during construction |
 
-`onExecuteClose()` and `setCanExecuteClose()` are the verified public ngpel names. They are deliberate subclass/control extension points, not extra template methods; stale examples named `onClose()` or `setCanClose()` do not establish those exports. A concrete close action must perform the application's real close through its owned router/overlay/service. The mixin's default close hook does nothing.
+`onExecuteClose()` and `setCanExecuteClose()` are the verified public Presenter names. They are deliberate subclass/control extension points, not extra template methods; stale examples named `onClose()` or `setCanClose()` do not establish those exports. A concrete close action must perform the application's real close through its owned router/overlay/service. The mixin's default close hook does nothing.
 
 ```typescript
 import { inject, Injectable, type Signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { RoutePath } from '@pixel-brewery/ngpel-router';
+import { RoutePath } from '@pixel-brewery/mosaik-elements-angular/cdk/routing';
 import {
     Closeable,
     type ITrackableSignal,
     Trackable,
     ViewPresenter,
     withUndoRedo
-} from '@pixel-brewery/ngpel-mvp';
+} from '@pixel-brewery/presenter-angular';
 
 const ITEMS_ROUTE_PATH = RoutePath.create('items');
 
@@ -129,7 +129,7 @@ Choose one ownership pattern for the behavior:
 
 Keep state isolated per presenter. Export the mixin, its interface as a type, and intended setup functions from the owning public entrypoint. Do not mix a second state channel into a behavior whose contract already selects an override or WeakMap owner.
 
-Use the actual lifecycle: `ViewPresenter.initialize()` owns application startup; override it only in the presenter and call `super.initialize()`. Dispose presenter subscriptions, effects, history and in-flight operations through their owning destruction scope and base lifecycle. The ngpel base also registers disposal with its injector's `DestroyRef`; its managed teardown coordinates View and injector destruction. `Trackable.dispose()` clears history and calls `super.dispose()`. A concrete override must preserve that chain, avoid duplicate teardown effects and prevent delayed work from updating a disposed presenter.
+Use the actual lifecycle: `ViewPresenter.initialize()` owns application startup; override it only in the presenter and call `super.initialize()`. Dispose presenter subscriptions, effects, history and in-flight operations through their owning destruction scope and base lifecycle. The Presenter base also registers disposal with its injector's `DestroyRef`; its managed teardown coordinates View and injector destruction. `Trackable.dispose()` clears history and calls `super.dispose()`. A concrete override must preserve that chain, avoid duplicate teardown effects and prevent delayed work from updating a disposed presenter.
 
 ## Verify behavior through public contracts
 
